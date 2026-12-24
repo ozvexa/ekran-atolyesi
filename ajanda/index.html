@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Günlük Ajanda</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <nav aria-label="Gün seçimi">
+      <button id="prev" aria-label="Önceki gün">‹</button>
+      <input id="date" type="date" aria-label="Tarih">
+      <button id="next" aria-label="Sonraki gün">›</button>
+      <button id="today">Bugün</button>
+    </nav>
+  </header>
+  <form id="add">
+    <input id="text" aria-label="Yeni iş" placeholder="Yapılacak işi yazın" autocomplete="off" autofocus>
+    <button class="primary">Ekle</button>
+  </form>
+  <p id="warn" role="alert"></p>
+  <ul id="list"></ul>
+  <p id="empty">Bu gün için iş yok.</p>
+  <label for="dayNote">Günün notu</label>
+  <textarea id="dayNote" rows="4" placeholder="Bu güne ait notunuz"></textarea>
+  <footer>
+    <button id="backup">Yedek al</button>
+    <button id="restore">Yedekten yükle</button>
+    <input id="file" type="file" accept=".json,application/json" aria-label="Yedek dosyası" hidden>
+    <p id="backupMsg" role="status"></p>
+  </footer>
+</main>
+<div id="toast" role="status" hidden><span></span> <button id="undo">Geri al</button></div>
+<script src="mantik.js"></script>
+<script src="uygulama.js"></script>
+</body>
+</html>
