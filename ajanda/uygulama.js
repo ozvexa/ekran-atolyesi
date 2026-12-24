@@ -202,6 +202,8 @@
   function render() {
     const items = state.items.filter((i) => i.day === view);
     $("title").textContent = longDate(view);
+    $("leafMonth").textContent = toDate(view).toLocaleDateString("tr-TR", { month: "long" });
+    $("leafDay").textContent = toDate(view).getDate();
     $("date").value = view;
     $("today").disabled = view === today;
     $("add").hidden = view < today;
