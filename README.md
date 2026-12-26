@@ -12,7 +12,7 @@ Yaptığınız ekranı "Kullan" ile açın: verileri saklanır. Atölyenin için
 
 ## Nasıl çalışır
 
-1. `is-analizi` isteğinizden gereksinimleri ve soruları çıkarır.
+1. `is-analizi` isteğinizden gereksinimleri ve soruları çıkarır. "İnternetten araştır" işaretliyse önce arama yapar, bulduklarını kaynaklarıyla yazar.
 2. `kontrol-ajani` analizi isteğinizle karşılaştırıp düzeltir.
 3. `ekran-gelistirici` yanıtlarınıza göre ekranı yapar.
 4. `kontrol-ajani` biten ekranı gereksinimlerle karşılaştırır. Kodu okur, ekranı çalıştırmaz.

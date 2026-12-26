@@ -117,6 +117,22 @@
       li.append(g.gereksinim, kriter);
       return li;
     }));
+    const kaynaklar = analiz.kaynaklar;
+    $("kaynakAlan").hidden = !kaynaklar;
+    if (kaynaklar) {
+      $("kaynakOzet").textContent = kaynaklar.length ? `İnternetten bulunanlar (${kaynaklar.length} kaynak)` : "İnternette işe yarar bir bilgi bulunamadı";
+      $("kaynakAlan").open = kaynaklar.length > 0;
+      $("kaynaklar").replaceChildren(...kaynaklar.map((k) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = k.adres; // Sunucu yalnızca http ve https adreslerini geçirir.
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = `${k.baslik} (${new URL(k.adres).hostname})`;
+        li.append(k.bilgi, a);
+        return li;
+      }));
+    }
     $("duzeltmeAlan").hidden = !analiz.duzeltmeler.length;
     $("duzeltmeler").replaceChildren(...analiz.duzeltmeler.map((d) => {
       const li = document.createElement("li");
@@ -327,8 +343,13 @@
   }
 
   async function analizEt(sinyal) {
+    const arastir = $("arastir").checked;
+    if (arastir) {
+      $("bekleBaslik").textContent = "İnternetten araştırılıyor";
+      $("bekleMetin").textContent = "İş analizi ajanı arama yapıp sayfaları okuyor, sonra gereksinimleri çıkaracak. Birkaç dakika sürebilir.";
+    }
     ajanGoster("is-analizi");
-    analiz = await cagir("/api/analiz", { istek: $("istek").value }, sinyal);
+    analiz = await cagir("/api/analiz", { istek: $("istek").value, arastir }, sinyal);
     $("bekleBaslik").textContent = "Analiz kontrol ediliyor";
     $("bekleMetin").textContent = "Kontrol ajanı, gereksinimlerin isteğinizi tam karşıladığına bakıyor.";
     ajanGoster("kontrol-ajani");
@@ -439,6 +460,7 @@
       ekraniAc(ekranlar.find((e) => e.id === id));
     } else {
       $("istek").value = "";
+      $("arastir").checked = false;
       giriseDon();
     }
   };

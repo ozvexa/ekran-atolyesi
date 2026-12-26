@@ -29,6 +29,7 @@
           <button type="button" data-ornek="Küçük dükkanım için stok ekranı. Ürünleri ve adetlerini gireyim, azalan ürünler dikkat çeksin.">Stok takibi</button>
           <button type="button" data-ornek="Aylık ev giderlerimi yazacağım bir ekran. Gideri türüyle gireyim, ay sonunda nereye ne kadar gittiğini göreyim.">Gider defteri</button>
         </div>
+        <label class="arastir"><input type="checkbox" id="arastir"> <span>İnternetten araştır <small>Güncel oran, tarih ve kurallar gerekiyorsa işaretleyin. Daha uzun sürer, arama kelimeleri internete gider.</small></span></label>
         <div class="dugmeler">
           <button class="ana">Devam et</button>
           <button type="button" id="sorusuz">Soru sormadan oluştur</button>
@@ -89,6 +90,7 @@
         <textarea id="tasarimNotu" rows="2" maxlength="2000" placeholder="Örneğin: Düğmeler büyük olsun, menü solda dursun."></textarea>
       </div>
     </fieldset>
+    <details id="kaynakAlan"><summary id="kaynakOzet"></summary><p>Rakam ve tarihleri kullanmadan önce kaynağından kontrol edin.</p><ul id="kaynaklar"></ul></details>
     <details><summary>Çıkarılan gereksinimler</summary><ol id="gereksinimler"></ol><div id="duzeltmeAlan"><p>Kontrol ajanının düzelttikleri:</p><ul id="duzeltmeler"></ul></div></details>
     <div class="dugmeler">
       <button class="ana">Ekranı oluştur</button>
