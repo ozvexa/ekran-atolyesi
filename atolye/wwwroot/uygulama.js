@@ -84,23 +84,28 @@
       const alan = document.createElement("fieldset");
       const baslik = document.createElement("legend");
       baslik.textContent = s.soru;
+      if (s.coklu) {
+        const ipucu = document.createElement("small");
+        ipucu.textContent = " Birden fazla seçebilirsiniz";
+        baslik.append(ipucu);
+      }
       const kutu = document.createElement("div");
       kutu.className = "secenekler";
       const diger = document.createElement("input");
       diger.type = "text";
-      diger.placeholder = "Başka bir yanıt yazın";
+      diger.placeholder = s.coklu ? "Eklemek istediğiniz" : "Başka bir yanıt yazın";
       diger.setAttribute("aria-label", `Başka yanıt: ${s.soru}`);
       for (const secenek of s.secenekler) {
         const etiket = document.createElement("label");
         const radyo = document.createElement("input");
-        radyo.type = "radio";
+        radyo.type = s.coklu ? "checkbox" : "radio";
         radyo.name = `soru${n}`;
         radyo.value = secenek;
-        radyo.onchange = () => { diger.value = ""; };
+        if (!s.coklu) radyo.onchange = () => { diger.value = ""; };
         etiket.append(radyo, secenek);
         kutu.append(etiket);
       }
-      diger.oninput = () => { for (const r of kutu.querySelectorAll("[type=radio]")) r.checked = false; };
+      if (!s.coklu) diger.oninput = () => { for (const r of kutu.querySelectorAll("[type=radio]")) r.checked = false; };
       kutu.append(diger);
       alan.append(baslik, kutu);
       return alan;
@@ -128,8 +133,9 @@
 
   function yanitlar() {
     return [...$("sorular").children].map((alan, n) => {
-      const secili = alan.querySelector(":checked");
-      const cevap = alan.querySelector("[type=text]").value.trim() || (secili ? secili.value : "");
+      // Tek seçimli soruda seçenek ile yazılan yanıt zaten birbirini siler.
+      const cevap = [...alan.querySelectorAll(":checked"), alan.querySelector("[type=text]")]
+        .map((x) => x.value.trim()).filter(Boolean).join("; ");
       return { soru: analiz.sorular[n].soru, cevap };
     }).filter((y) => y.cevap);
   }

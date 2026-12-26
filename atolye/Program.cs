@@ -15,7 +15,7 @@ const string EkranKisiti = "default-src 'none'; script-src 'unsafe-inline'; styl
 const string AnalizAlanlari = """
 "baslik":{"type":"string"},"ozet":{"type":"string"},
 "gereksinimler":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["no","gereksinim","kriter"],"properties":{"no":{"type":"string"},"gereksinim":{"type":"string"},"kriter":{"type":"string"}}}},
-"sorular":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["soru","secenekler"],"properties":{"soru":{"type":"string"},"secenekler":{"type":"array","items":{"type":"string"}}}}}
+"sorular":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["soru","coklu","secenekler"],"properties":{"soru":{"type":"string"},"coklu":{"type":"boolean"},"secenekler":{"type":"array","items":{"type":"string"}}}}}
 """;
 const string AnalizSemasi = """{"type":"object","additionalProperties":false,"required":["baslik","ozet","gereksinimler","sorular"],"properties":{""" + AnalizAlanlari + "}}";
 const string AnalizKontrolSemasi = """{"type":"object","additionalProperties":false,"required":["baslik","ozet","gereksinimler","sorular","duzeltmeler"],"properties":{"duzeltmeler":{"type":"array","items":{"type":"string"}},""" + AnalizAlanlari + "}}";
@@ -79,7 +79,7 @@ app.MapPost("/api/analiz", async (AnalizIstegi g, CancellationToken iptal) =>
     - baslik: ekran için 2-4 kelimelik ad.
     - ozet: amaç, tek cümle.
     - gereksinimler: G-01, G-02... ve kabul kriterleri. En fazla 8.
-    - sorular: yalnızca yanıtı ekranı gerçekten değiştirecek olanlar, en fazla 4, önem sırasıyla. Yazılım bilmeyen birinin anlayacağı dille sor. Her birine 2-4 kısa hazır yanıt ekle. Talep yeterince açıksa boş bırak. Renk, stil gibi görünüm sorularını sorma, onlar ayrıca soruluyor.
+    - sorular: yalnızca yanıtı ekranı gerçekten değiştirecek olanlar, en fazla 4, önem sırasıyla. Yazılım bilmeyen birinin anlayacağı dille sor. Her birine 2-4 kısa hazır yanıt ekle. Yanıtlardan birkaçı birlikte geçerli olabiliyorsa coklu: true, yalnızca biri seçilebiliyorsa coklu: false; coklu soruda "hepsi" gibi bir yanıt ekleme. Talep yeterince açıksa boş bırak. Renk, stil gibi görünüm sorularını sorma, onlar ayrıca soruluyor.
 
     <talep>
     {g.Istek}
@@ -94,7 +94,7 @@ app.MapPost("/api/analiz/kontrol", async (KontrolIstegi g, CancellationToken ipt
     if (Gecersiz(g.Istek) || g.Analiz is null) return Hata("Önce ne istediğinizi yazın.");
     var girdi = $"""
     Analiz kontrolü yap. Ekran tarayıcıda çalışan tek sayfa olacak; sunucu veya dış sistem yok.
-    Düzeltilmiş analizin tamamını ver: en fazla 8 gereksinim, en fazla 4 soru, her soruya 2-4 kısa hazır yanıt. Görünüm sorusu ekleme.
+    Düzeltilmiş analizin tamamını ver: en fazla 8 gereksinim, en fazla 4 soru, her soruya 2-4 kısa hazır yanıt. Yanıtlardan birkaçı birlikte geçerli olabiliyorsa coklu: true, birbirini dışlıyorsa coklu: false olmalı. Görünüm sorusu ekleme.
     - duzeltmeler: yaptığın her değişiklik, birer kısa cümle. Değişiklik yoksa boş.
 
     <istek>
