@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekran Atölyesi</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header>
+  <button id="yeni" class="marka">Ekran Atölyesi</button>
+  <label id="gecmisAlan" hidden>Ekranlarım <select id="gecmis"></select></label>
+</header>
+
+<main>
+  <div id="adimIstek">
+    <section class="mat">
+      <div class="tanitim">
+        <h1>İhtiyacınızı yazın, çalışan ekranı burada açılsın</h1>
+        <p>Sipariş, randevu, stok, gider… İşinizde neyi takip ediyorsanız anlatın. Kod bilmeniz gerekmez.</p>
+      </div>
+      <form id="istekForm" class="kagit">
+        <label for="istek">Nasıl bir ekran istiyorsunuz?</label>
+        <textarea id="istek" rows="5" maxlength="8000" required placeholder="Kim kullanacak, ne yapacak, ne görecek? Aklınıza geldiği gibi yazın."></textarea>
+        <div class="ornekler">
+          <span>Örnekle başlayın:</span>
+          <button type="button" data-ornek="Kuaför salonum için randevu ekranı. Müşterinin adını, saatini ve yapılacak işlemi yazayım, günün randevularını sırayla göreyim.">Randevu defteri</button>
+          <button type="button" data-ornek="Küçük dükkanım için stok ekranı. Ürünleri ve adetlerini gireyim, azalan ürünler dikkat çeksin.">Stok takibi</button>
+          <button type="button" data-ornek="Aylık ev giderlerimi yazacağım bir ekran. Gideri türüyle gireyim, ay sonunda nereye ne kadar gittiğini göreyim.">Gider defteri</button>
+        </div>
+        <div class="dugmeler">
+          <button class="ana">Devam et</button>
+          <button type="button" id="sorusuz">Soru sormadan oluştur</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="bolum" aria-labelledby="galeriBaslik">
+      <h2 id="galeriBaslik">Ekranlarım</h2>
+      <div id="galeri"></div>
+    </section>
+
+    <section class="bolum" aria-labelledby="nasilBaslik">
+      <h2 id="nasilBaslik">İsteğiniz nasıl ekrana dönüşüyor?</h2>
+      <ol class="adimlar">
+        <li><h3>Analiz</h3><p>İş analizi ajanı yazdıklarınızdan gereksinimleri çıkarır, belirsiz kalanları size sorar.</p></li>
+        <li><h3>Kontrol</h3><p>Kontrol ajanı eksik ya da istemediğiniz bir madde var mı diye bakar ve düzeltir.</p></li>
+        <li><h3>Tasarım</h3><p>Stili ve rengi siz seçersiniz ya da kararı ajana bırakırsınız. Ekran buna göre yapılır.</p></li>
+        <li><h3>Son kontrol</h3><p>Biten ekran gereksinimlerle madde madde karşılaştırılır. Dilediğiniz değişikliği yazarak istersiniz.</p></li>
+      </ol>
+      <p class="not">Ekranlarınız bu bilgisayarda saklanır. İstekleriniz, hazırlanması için Claude hesabınız üzerinden Claude'a gönderilir.</p>
+    </section>
+  </div>
+
+  <section id="adimBekle" hidden>
+    <h1 id="bekleBaslik" role="status"></h1>
+    <p id="bekleMetin"></p>
+    <div class="serit" aria-hidden="true"></div>
+    <div class="dugmeler"><span id="saniye"></span><button id="iptal">Vazgeç</button></div>
+  </section>
+
+  <form id="adimSoru" hidden>
+    <h1 id="soruBaslik" tabindex="-1"></h1>
+    <p id="ozet"></p>
+    <div id="sorular"></div>
+    <fieldset id="tasarim">
+      <legend>Tasarıma kim karar versin?</legend>
+      <div class="secenekler">
+        <label><input type="radio" name="karar" value="ajan" checked>Ajan karar versin</label>
+        <label><input type="radio" name="karar" value="ben">Ben seçeyim</label>
+      </div>
+      <div id="tasarimSecim" hidden>
+        <p>Stil</p>
+        <div class="secenekler">
+          <label><input type="radio" name="stil" value="Sade ve açık renkli" checked>Sade, açık</label>
+          <label><input type="radio" name="stil" value="Koyu zeminli">Koyu</label>
+          <label><input type="radio" name="stil" value="Canlı ve renkli">Canlı, renkli</label>
+          <label><input type="radio" name="stil" value="Kurumsal ve ciddi">Kurumsal</label>
+        </div>
+        <label for="renk">Ana renk</label> <input type="color" id="renk" value="#0b5c8a">
+        <label for="tasarimNotu">Eklemek istedikleriniz</label>
+        <textarea id="tasarimNotu" rows="2" maxlength="2000" placeholder="Örneğin: Düğmeler büyük olsun, menü solda dursun."></textarea>
+      </div>
+    </fieldset>
+    <details><summary>Çıkarılan gereksinimler</summary><ol id="gereksinimler"></ol><div id="duzeltmeAlan"><p>Kontrol ajanının düzelttikleri:</p><ul id="duzeltmeler"></ul></div></details>
+    <div class="dugmeler">
+      <button class="ana">Ekranı oluştur</button>
+      <button type="button" id="istegeDon">İsteği düzenle</button>
+    </div>
+  </form>
+
+  <section id="adimEkran" hidden>
+    <div class="ustsatir">
+      <h1 id="ekranBaslik" tabindex="-1"></h1>
+      <button id="geri">Son değişikliği geri al</button>
+      <a id="indir" download>İndir</a>
+    </div>
+    <iframe id="onizleme" title="Oluşturulan ekran" sandbox="allow-scripts allow-forms allow-modals allow-downloads"></iframe>
+    <details id="kontrol"><summary id="kontrolOzet" role="status"></summary>
+      <ul id="kontrolListe"></ul>
+      <button id="duzelt" hidden>Eksikleri düzelt</button>
+      <button id="kontrolEt" hidden>Kontrol et</button>
+    </details>
+    <form id="degistir">
+      <label for="degisiklik">Ne değişsin?</label>
+      <textarea id="degisiklik" rows="2" maxlength="8000" required placeholder="Örneğin: Yazılar daha büyük olsun, indirim alanı ekle."></textarea>
+      <button class="ana">Değiştir</button>
+    </form>
+  </section>
+
+  <p id="hata" role="alert"></p>
+</main>
+<script src="uygulama.js"></script>
+</body>
+</html>

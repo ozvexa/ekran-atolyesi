@@ -9,6 +9,6 @@ if ($Kaldir) {
     return
 }
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
-$shortcut.TargetPath = Join-Path $PSScriptRoot 'ajanda\index.html'
+$shortcut.TargetPath = Join-Path $PSScriptRoot 'ekranlar\ajandam\index.html'
 $shortcut.Save()
 Write-Output "Acilisa eklendi: $link"

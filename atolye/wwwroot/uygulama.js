@@ -1,0 +1,326 @@
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const adimlar = ["adimIstek", "adimBekle", "adimSoru", "adimEkran"];
+  let analiz = null;
+  let ekran = null; // { id, baslik, surum }
+  let ekranlar = [];
+  let istek = null; // Süren isteğin AbortController'ı
+  let sayac;
+
+  function goster(adim) {
+    for (const a of adimlar) $(a).hidden = a !== adim;
+    $("gecmisAlan").hidden = adim !== "adimEkran"; // Girişte galeri var.
+    window.scrollTo(0, 0);
+  }
+
+  async function cagir(yol, govde, sinyal) {
+    let r;
+    try {
+      r = await fetch(yol, govde === undefined ? { signal: sinyal } : {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Atolye": "1" },
+        body: JSON.stringify(govde),
+        signal: sinyal,
+      });
+    } catch (e) {
+      if (e.name === "AbortError") throw e;
+      throw new Error("Atölyeye ulaşılamadı. atolye-baslat.cmd penceresinin açık olduğunu kontrol edin.");
+    }
+    const veri = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((veri && veri.hata) || "Beklenmeyen bir hata oluştu. Yeniden deneyin.");
+    return veri;
+  }
+
+  // Uzun işi bekleme ekranıyla çalıştırır; hata veya iptalde önceki adıma döner.
+  async function bekleyerek(baslik, metin, donus, is) {
+    $("hata").textContent = "";
+    $("bekleBaslik").textContent = baslik;
+    $("bekleMetin").textContent = metin;
+    const basla = Date.now();
+    const yaz = () => { $("saniye").textContent = `${Math.round((Date.now() - basla) / 1000)} sn`; };
+    yaz();
+    clearInterval(sayac);
+    sayac = setInterval(yaz, 1000);
+    goster("adimBekle");
+    istek = new AbortController();
+    try {
+      await is(istek.signal);
+    } catch (e) {
+      goster(donus);
+      if (e.name !== "AbortError") $("hata").textContent = e.message;
+    } finally {
+      clearInterval(sayac);
+      istek = null;
+    }
+  }
+
+  function sorulariCiz() {
+    $("soruBaslik").textContent = analiz.sorular.length ? "Birkaç sorum var" : "İsteğiniz yeterince açık";
+    $("ozet").textContent = analiz.sorular.length
+      ? `${analiz.ozet} Boş bıraktıklarınız için en sade seçenek kullanılır.`
+      : analiz.ozet;
+    $("sorular").replaceChildren(...analiz.sorular.map((s, n) => {
+      const alan = document.createElement("fieldset");
+      const baslik = document.createElement("legend");
+      baslik.textContent = s.soru;
+      const kutu = document.createElement("div");
+      kutu.className = "secenekler";
+      const diger = document.createElement("input");
+      diger.type = "text";
+      diger.placeholder = "Başka bir yanıt yazın";
+      diger.setAttribute("aria-label", `Başka yanıt: ${s.soru}`);
+      for (const secenek of s.secenekler) {
+        const etiket = document.createElement("label");
+        const radyo = document.createElement("input");
+        radyo.type = "radio";
+        radyo.name = `soru${n}`;
+        radyo.value = secenek;
+        radyo.onchange = () => { diger.value = ""; };
+        etiket.append(radyo, secenek);
+        kutu.append(etiket);
+      }
+      diger.oninput = () => { for (const r of kutu.querySelectorAll("[type=radio]")) r.checked = false; };
+      kutu.append(diger);
+      alan.append(baslik, kutu);
+      return alan;
+    }));
+    $("gereksinimler").replaceChildren(...analiz.gereksinimler.map((g) => {
+      const li = document.createElement("li");
+      const kriter = document.createElement("small");
+      kriter.textContent = g.kriter;
+      li.append(g.gereksinim, kriter);
+      return li;
+    }));
+    $("duzeltmeAlan").hidden = !analiz.duzeltmeler.length;
+    $("duzeltmeler").replaceChildren(...analiz.duzeltmeler.map((d) => {
+      const li = document.createElement("li");
+      li.textContent = d;
+      return li;
+    }));
+  }
+
+  function tasarim() {
+    if (!$("adimSoru").querySelector("[name=karar][value=ben]").checked) return "";
+    const stil = $("adimSoru").querySelector("[name=stil]:checked").value;
+    return `Stil: ${stil}\nAna renk: ${$("renk").value}\nNot: ${$("tasarimNotu").value.trim() || "yok"}`;
+  }
+
+  function yanitlar() {
+    return [...$("sorular").children].map((alan, n) => {
+      const secili = alan.querySelector(":checked");
+      const cevap = alan.querySelector("[type=text]").value.trim() || (secili ? secili.value : "");
+      return { soru: analiz.sorular[n].soru, cevap };
+    }).filter((y) => y.cevap);
+  }
+
+  function ekraniAc(e) {
+    ekran = e;
+    $("ekranBaslik").textContent = e.baslik;
+    $("geri").hidden = e.surum < 2;
+    $("indir").href = `/ekran/${e.id}?indir=true`;
+    $("onizleme").src = `/ekran/${e.id}?s=${e.surum}-${Date.now()}`;
+    location.hash = e.id; // Sayfa yenilenince aynı ekran açılır, geri tuşu girişe döner.
+    goster("adimEkran");
+    gecmisiYenile();
+    $("kontrol").open = false;
+    $("kontrolListe").replaceChildren();
+    $("duzelt").hidden = true;
+    $("kontrolEt").hidden = false;
+    $("kontrolOzet").textContent = "Bu ekran henüz kontrol edilmedi";
+  }
+
+  // Ekran kullanılırken arkada çalışır; bu sırada ekran değişirse sonuç gösterilmez.
+  async function kontrolEt() {
+    const bu = ekran;
+    $("kontrolEt").hidden = true;
+    $("kontrolOzet").textContent = "Kontrol ajanı ekranı inceliyor…";
+    try {
+      const { sonuclar } = await cagir(`/api/ekran/${bu.id}/kontrol`, {});
+      if (ekran !== bu) return;
+      const eksik = sonuclar.filter((s) => s.durum === "karşılanmıyor");
+      const tamam = sonuclar.filter((s) => s.durum === "karşılanıyor").length;
+      $("kontrolOzet").textContent = `Kontrol: ${sonuclar.length} maddeden ${tamam} tanesi karşılanıyor` + (eksik.length ? `, ${eksik.length} eksik var` : "");
+      $("kontrolListe").replaceChildren(...sonuclar.map((s) => {
+        const li = document.createElement("li");
+        const aciklama = document.createElement("small");
+        aciklama.textContent = s.aciklama;
+        const durum = document.createElement("strong");
+        durum.textContent = ` (${s.durum})`;
+        if (s.durum === "karşılanmıyor") durum.className = "kotu";
+        li.append(s.gereksinim, durum, aciklama);
+        return li;
+      }));
+      $("duzelt").hidden = !eksik.length;
+      $("duzelt").onclick = () => degistir("Kontrolde bulunan şu eksikleri gider:\n" + eksik.map((s) => `- ${s.gereksinim}: ${s.aciklama}`).join("\n"));
+      $("kontrol").open = eksik.length > 0;
+    } catch (e) {
+      if (ekran !== bu) return;
+      $("kontrolOzet").textContent = `Kontrol tamamlanamadı: ${e.message}`;
+      $("kontrolEt").hidden = false;
+      $("kontrol").open = true;
+    }
+  }
+
+  async function gecmisiYenile() {
+    try {
+      ekranlar = await cagir("/api/ekranlar");
+      $("gecmis").replaceChildren(new Option("Yeni ekran oluştur", ""), new Option("Ajandam", "ajanda"),
+        ...ekranlar.map((e) => new Option(e.baslik, e.id)));
+      $("gecmis").value = ekran ? ekran.id : "";
+      galeriyiCiz();
+    } catch (e) {
+      $("hata").textContent = e.message;
+    }
+  }
+
+  function kart(baslik, aciklama, gorsel, tikla) {
+    const k = document.createElement("button");
+    k.className = "kart";
+    const ad = document.createElement("strong");
+    ad.textContent = baslik;
+    const alt = document.createElement("span");
+    alt.textContent = aciklama;
+    k.append(gorsel, ad, alt);
+    k.onclick = tikla;
+    return k;
+  }
+
+  function galeriyiCiz() {
+    const kapak = document.createElement("span");
+    kapak.className = "gorsel kapak";
+    kapak.textContent = "Ajandam";
+    kapak.setAttribute("aria-hidden", "true");
+    $("galeri").replaceChildren(
+      kart("Ajandam", "Günlük işler ve notlar, ayrı sekmede açılır", kapak, ajandayiAc),
+      ...ekranlar.map((e) => {
+        const gorsel = document.createElement("span");
+        gorsel.className = "gorsel";
+        gorsel.inert = true;
+        const f = document.createElement("iframe");
+        f.loading = "lazy";
+        f.tabIndex = -1;
+        f.title = "";
+        f.setAttribute("sandbox", "allow-scripts");
+        f.src = `/ekran/${e.id}?s=${e.surum}`;
+        gorsel.append(f);
+        const [, y, a, g] = e.id.match(/^(\d{4})(\d\d)(\d\d)/);
+        const tarih = new Date(y, a - 1, g).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+        return kart(e.baslik, tarih, gorsel, () => ekraniAc(e));
+      }));
+  }
+
+  async function ajandayiAc() {
+    $("hata").textContent = "";
+    try {
+      await cagir("/api/ajanda/ac", {});
+    } catch (e) {
+      $("hata").textContent = e.message;
+    }
+  }
+
+  function giriseDon() {
+    ekran = null;
+    $("hata").textContent = "";
+    if (location.hash) history.pushState(null, "", location.pathname);
+    goster("adimIstek");
+  }
+
+  // Adres çubuğundaki ekranı açar; ekran yoksa girişe döner.
+  function adreseGit() {
+    if (istek) return;
+    const id = location.hash.slice(1);
+    if (ekran && ekran.id === id) return;
+    const e = ekranlar.find((x) => x.id === id);
+    if (e) ekraniAc(e); else giriseDon();
+  }
+
+  async function analizEt(sinyal) {
+    analiz = await cagir("/api/analiz", { istek: $("istek").value }, sinyal);
+    $("bekleBaslik").textContent = "Analiz kontrol ediliyor";
+    $("bekleMetin").textContent = "Kontrol ajanı, gereksinimlerin isteğinizi tam karşıladığına bakıyor.";
+    analiz = await cagir("/api/analiz/kontrol", { istek: $("istek").value, analiz }, sinyal);
+  }
+
+  async function olustur(cevaplar, tasarimKarari, sinyal) {
+    $("bekleBaslik").textContent = "Ekranınız hazırlanıyor";
+    $("bekleMetin").textContent = "Ekran geliştirici ajan çalışıyor. Bu adım birkaç dakika sürebilir, sayfayı kapatmayın.";
+    ekraniAc(await cagir("/api/ekran", { istek: $("istek").value, analiz, yanitlar: cevaplar, tasarim: tasarimKarari }, sinyal));
+    $("ekranBaslik").focus();
+    kontrolEt();
+  }
+
+  const analizMetni = ["İsteğiniz inceleniyor", "İş analizi ajanı gereksinimleri ve soruları çıkarıyor."];
+
+  $("istekForm").onsubmit = (e) => {
+    e.preventDefault();
+    bekleyerek(...analizMetni, "adimIstek", async (sinyal) => {
+      await analizEt(sinyal);
+      sorulariCiz();
+      goster("adimSoru");
+      $("soruBaslik").focus();
+    });
+  };
+  $("sorusuz").onclick = () => {
+    if (!$("istekForm").reportValidity()) return;
+    bekleyerek(...analizMetni, "adimIstek", async (sinyal) => {
+      await analizEt(sinyal);
+      await olustur([], "", sinyal);
+    });
+  };
+  $("adimSoru").onsubmit = (e) => {
+    e.preventDefault();
+    const cevaplar = yanitlar();
+    const tasarimKarari = tasarim();
+    bekleyerek("", "", "adimSoru", (sinyal) => olustur(cevaplar, tasarimKarari, sinyal));
+  };
+  $("istegeDon").onclick = () => { goster("adimIstek"); $("istek").focus(); };
+  $("iptal").onclick = () => { if (istek) istek.abort(); };
+
+  for (const r of document.querySelectorAll("[name=karar]")) {
+    r.onchange = () => { $("tasarimSecim").hidden = r.value !== "ben"; };
+  }
+  $("kontrolEt").onclick = kontrolEt;
+
+  function degistir(degisiklik) {
+    return bekleyerek("Değişiklik uygulanıyor", "Bu adım birkaç dakika sürebilir. Sayfayı kapatmayın.", "adimEkran", async (sinyal) => {
+      const sonuc = await cagir(`/api/ekran/${ekran.id}/degistir`, { degisiklik }, sinyal);
+      $("degisiklik").value = "";
+      ekraniAc({ ...ekran, surum: sonuc.surum });
+      kontrolEt();
+    });
+  }
+  $("degistir").onsubmit = (e) => { e.preventDefault(); degistir($("degisiklik").value); };
+  $("geri").onclick = async () => {
+    try {
+      const sonuc = await cagir(`/api/ekran/${ekran.id}/geri`, {});
+      $("hata").textContent = "";
+      ekraniAc({ ...ekran, surum: sonuc.surum });
+    } catch (e) {
+      $("hata").textContent = e.message;
+    }
+  };
+  $("yeni").onclick = () => {
+    if (istek) return; // Süren iş önce "Vazgeç" ile durdurulur.
+    giriseDon();
+  };
+  for (const b of document.querySelectorAll("[data-ornek]")) {
+    b.onclick = () => { $("istek").value = b.dataset.ornek; $("istek").focus(); };
+  }
+  $("gecmis").onchange = () => {
+    const id = $("gecmis").value;
+    if (id === "ajanda") {
+      $("gecmis").value = ekran.id;
+      ajandayiAc();
+    } else if (id) {
+      $("hata").textContent = "";
+      ekraniAc(ekranlar.find((e) => e.id === id));
+    } else {
+      $("istek").value = "";
+      giriseDon();
+    }
+  };
+  window.addEventListener("hashchange", adreseGit);
+  window.addEventListener("popstate", adreseGit);
+
+  gecmisiYenile().then(() => { if (location.hash) adreseGit(); });
+})();
