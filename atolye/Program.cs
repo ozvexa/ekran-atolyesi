@@ -6,8 +6,12 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.VisualBasic.FileIO;
 
 const int EnUzunIstek = 8000;
+// Üretilen sayfa ağa erişemez, dışarıdan dosya yükleyemez.
+const string EkranKisiti = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
+    "img-src data: blob:; form-action 'none'; base-uri 'none'";
 const string AnalizAlanlari = """
 "baslik":{"type":"string"},"ozet":{"type":"string"},
 "gereksinimler":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["no","gereksinim","kriter"],"properties":{"no":{"type":"string"},"gereksinim":{"type":"string"},"kriter":{"type":"string"}}}},
@@ -23,6 +27,7 @@ var Adres = $"http://127.0.0.1:{Environment.GetEnvironmentVariable("ATOLYE_PORT"
 var kok = KokuBul();
 var ekranlar = Path.Combine(kok, "ekranlar");
 Directory.CreateDirectory(ekranlar);
+var gitKilidi = new SemaphoreSlim(1);
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -36,6 +41,22 @@ var app = builder.Build();
 // Başka sitelerin bu adrese istek göndererek ajan çalıştırmasını engeller.
 app.Use(async (ctx, next) =>
 {
+    // "Kullan": her ekran kendi adresinde açılır, tarayıcı verisini ötekilerden ayrı ve kalıcı saklar.
+    var ekranUzantisi = $".localhost:{new Uri(Adres).Port}";
+    if (ctx.Request.Host.Value is { } host && host.EndsWith(ekranUzantisi, StringComparison.Ordinal))
+    {
+        if (!HttpMethods.IsGet(ctx.Request.Method) || ctx.Request.Path != "/"
+            || Surumler(host[..^ekranUzantisi.Length]) is not { Length: > 0 } acilan)
+        {
+            ctx.Response.StatusCode = 404;
+            return;
+        }
+        ctx.Response.Headers.ContentSecurityPolicy = EkranKisiti + "; frame-ancestors 'none'";
+        ctx.Response.Headers.CacheControl = "no-store";
+        ctx.Response.ContentType = "text/html; charset=utf-8";
+        await ctx.Response.SendFileAsync(acilan[^1]);
+        return;
+    }
     var yerel = ctx.Request.Host.Value == new Uri(Adres).Authority;
     var guvenli = HttpMethods.IsGet(ctx.Request.Method) || ctx.Request.Headers["X-Atolye"] == "1";
     if (!yerel || !guvenli) { ctx.Response.StatusCode = 403; return; }
@@ -110,8 +131,8 @@ app.MapPost("/api/ekran", async (EkranIstegi g, CancellationToken iptal) =>
     var id = $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..4]}";
     var klasor = Directory.CreateDirectory(Path.Combine(ekranlar, id)).FullName;
     await File.WriteAllTextAsync(Path.Combine(klasor, "surum-001.html"), html);
-    await File.WriteAllTextAsync(Path.Combine(klasor, "bilgi.json"),
-        Yaz(new { baslik, istek = g.Istek, analiz = g.Analiz, yanitlar = g.Yanitlar, tasarim = g.Tasarim }));
+    await File.WriteAllTextAsync(Path.Combine(klasor, "bilgi.json"), Yaz(BilgiYap(g)));
+    MdKaydet(id);
     return Results.Json(new { id, baslik, surum = 1 });
 });
 
@@ -132,6 +153,7 @@ app.MapPost("/api/ekran/{id}/degistir", async (string id, DegisiklikIstegi g, Ca
     var no = surumler.Length + 1;
     await File.WriteAllTextAsync(Path.Combine(ekranlar, id, $"surum-{no:000}.html"), html);
     await File.WriteAllTextAsync(DegisiklikYolu(id, no), g.Degisiklik);
+    MdKaydet(id);
     return Results.Json(new { id, surum = no });
 });
 
@@ -139,12 +161,11 @@ app.MapPost("/api/ekran/{id}/degistir", async (string id, DegisiklikIstegi g, Ca
 app.MapPost("/api/ekran/{id}/kontrol", async (string id, CancellationToken iptal) =>
 {
     if (Surumler(id) is not { Length: > 0 } surumler) return Results.NotFound();
-    var degisiklikler = Enumerable.Range(2, surumler.Length - 1).Select(n => DegisiklikYolu(id, n))
-        .Where(File.Exists).Select(y => "- " + File.ReadAllText(y));
+    var degisiklikler = Degisiklikler(id).Select(d => "- " + d);
     var girdi = $"""
     Sonuç kontrolü yap: her gereksinim ve her değişiklik isteği için bir satır. Çelişirlerse sonraki değişiklik isteği geçerlidir.
     Kullanıcı yazılım bilmiyor: aciklama tek kısa cümle olsun, kod terimi kullanma.
-    localStorage önizlemede bilerek kapalıdır, indirilen dosyada çalışır; bunu hata sayma.
+    localStorage önizlemede bilerek kapalıdır, "Kullan" ile açılan sayfada ve indirilen dosyada çalışır; bunu hata sayma.
 
     <istek-ve-gereksinimler>
     {await File.ReadAllTextAsync(Path.Combine(ekranlar, id, "bilgi.json"), iptal)}
@@ -165,7 +186,69 @@ app.MapPost("/api/ekran/{id}/geri", (string id) =>
     if (Surumler(id) is not { Length: > 1 } surumler) return Hata("Geri alınacak değişiklik yok.");
     File.Delete(surumler[^1]);
     File.Delete(DegisiklikYolu(id, surumler.Length));
+    MdKaydet(id);
     return Results.Json(new { id, surum = surumler.Length - 1 });
+});
+
+app.MapPost("/api/ekran/{id}/ad", (string id, AdIstegi g) =>
+{
+    if (Surumler(id) is not { Length: > 0 }) return Results.NotFound();
+    var ad = g.Ad?.Trim();
+    if (string.IsNullOrEmpty(ad) || ad.Length > 80) return Hata("Ekrana bir ad yazın (en fazla 80 karakter).");
+    var bilgi = BilgiOku(id);
+    bilgi["baslik"] = ad;
+    File.WriteAllText(Path.Combine(ekranlar, id, "bilgi.json"), Yaz(bilgi));
+    MdKaydet(id);
+    return Results.Json(new { id, baslik = ad });
+});
+
+// Kalıcı silmez: klasör Geri Dönüşüm Kutusu'na gider.
+app.MapPost("/api/ekran/{id}/sil", (string id) =>
+{
+    if (Surumler(id) is not { Length: > 0 }) return Results.NotFound();
+    try { FileSystem.DeleteDirectory(Path.Combine(ekranlar, id), UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin); }
+    catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException)
+    {
+        return Hata("Ekran silinemedi. Dosyaları başka bir programda açıksa kapatıp yeniden deneyin.");
+    }
+    return Results.Json(new { id });
+});
+
+app.MapGet("/api/ekran/{id}/md", (string id) => Surumler(id) is { Length: > 0 }
+    ? Results.Json(new { metin = MdYaz(BilgiOku(id), Degisiklikler(id)) })
+    : Results.NotFound());
+
+// Ekran henüz oluşmadan gereksinimler.md dosyasının nasıl görüneceğini verir.
+app.MapPost("/api/md", (EkranIstegi g) => g.Analiz is null
+    ? Hata("Analiz yok.")
+    : Results.Json(new { metin = MdYaz(BilgiYap(g), []) }));
+
+app.MapGet("/api/ajan/{ad}", (string ad) => ad is "is-analizi" or "kontrol-ajani" or "ekran-gelistirici"
+    ? Results.Json(new { metin = File.ReadAllText(Path.Combine(kok, ".claude", "agents", ad + ".md")) })
+    : Results.NotFound());
+
+app.MapGet("/api/github", async () =>
+{
+    await gitKilidi.WaitAsync();
+    try { return Results.Json(new { bekleyen = await BekleyenSayisi(), gonderilecek = await GonderilmemisVar() }); }
+    finally { gitKilidi.Release(); }
+});
+
+// Yalnızca ekranlar klasörünü kaydeder; projedeki öteki değişikliklere dokunmaz.
+app.MapPost("/api/github/gonder", async () =>
+{
+    await gitKilidi.WaitAsync();
+    try
+    {
+        if (await BekleyenSayisi() > 0)
+        {
+            await GitZorunlu("Ekranlar kaydedilemedi", "add", "-A", "--", "ekranlar");
+            await GitZorunlu("Ekranlar kaydedilemedi", "commit", "-q", "-m", "Ekranları güncelle", "--", "ekranlar");
+        }
+        await GitZorunlu("GitHub'a gönderilemedi", "push", "-q");
+        return Results.Json(new { gonderildi = true });
+    }
+    finally { gitKilidi.Release(); }
 });
 
 app.MapGet("/api/ekranlar", () => Directory.GetDirectories(ekranlar)
@@ -191,10 +274,9 @@ app.MapPost("/api/ajanda/ac", () =>
 app.MapGet("/ekran/{id}", (string id, bool? indir, HttpContext ctx) =>
 {
     if (Surumler(id) is not { Length: > 0 } surumler) return Results.NotFound();
-    // Üretilen sayfa yalıtılır: atölyeye, ağa ve öteki ekranların verisine erişemez.
+    // Önizleme atölyenin adresinden geldiği için ayrıca yalıtılır; bu yüzden veri saklayamaz.
     ctx.Response.Headers.ContentSecurityPolicy =
-        "sandbox allow-scripts allow-forms allow-modals allow-downloads; default-src 'none'; " +
-        "script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'";
+        "sandbox allow-scripts allow-forms allow-modals allow-downloads; " + EkranKisiti;
     ctx.Response.Headers.CacheControl = "no-store";
     return Results.File(surumler[^1], "text/html; charset=utf-8", indir == true ? $"ekran-{id}.html" : null);
 });
@@ -224,6 +306,85 @@ string[]? Surumler(string id)
 }
 
 string DegisiklikYolu(string id, int no) => Path.Combine(ekranlar, id, $"degisiklik-{no:000}.txt");
+
+IEnumerable<string> Degisiklikler(string id) => Enumerable.Range(2, Surumler(id)!.Length - 1)
+    .Select(n => DegisiklikYolu(id, n)).Where(File.Exists).Select(File.ReadAllText);
+
+JsonObject BilgiOku(string id) => JsonNode.Parse(File.ReadAllText(Path.Combine(ekranlar, id, "bilgi.json")))!.AsObject();
+
+void MdKaydet(string id) =>
+    File.WriteAllText(Path.Combine(ekranlar, id, "gereksinimler.md"), MdYaz(BilgiOku(id), Degisiklikler(id)));
+
+static JsonObject BilgiYap(EkranIstegi g) => JsonSerializer.SerializeToNode(new
+{
+    baslik = (string?)g.Analiz!["baslik"] ?? "Ekran",
+    istek = g.Istek,
+    analiz = g.Analiz,
+    yanitlar = g.Yanitlar,
+    tasarim = g.Tasarim,
+})!.AsObject();
+
+static string MdYaz(JsonObject bilgi, IEnumerable<string> degisiklikler)
+{
+    var md = new StringBuilder($"# {bilgi["baslik"]}\n\n{bilgi["analiz"]?["ozet"]}\n\n## İstek\n\n{bilgi["istek"]}\n\n## Gereksinimler\n");
+    foreach (var g in bilgi["analiz"]?["gereksinimler"] as JsonArray ?? [])
+        md.Append($"\n- **{g?["no"]}:** {g?["gereksinim"]}\n  - Kabul kriteri: {g?["kriter"]}");
+    if (bilgi["yanitlar"] is JsonArray { Count: > 0 } yanitlar)
+    {
+        md.Append("\n\n## Sorular ve yanıtlar\n");
+        foreach (var y in yanitlar) md.Append($"\n- {y?["Soru"]} **{y?["Cevap"]}**");
+    }
+    var tasarim = (string?)bilgi["tasarim"];
+    md.Append($"\n\n## Tasarım\n\n{(string.IsNullOrWhiteSpace(tasarim) ? "Karar ajana bırakıldı." : tasarim)}\n");
+    var liste = degisiklikler.ToList();
+    if (liste.Count > 0) md.Append("\n## Sonradan istenen değişiklikler\n\n").AppendJoin("\n", liste.Select((d, n) => $"{n + 1}. {d}")).Append('\n');
+    return md.ToString();
+}
+
+// Kaydedilmemiş değişikliği olan ekranların sayısı.
+async Task<int> BekleyenSayisi() =>
+    (await GitZorunlu("Git durumu okunamadı", "status", "--porcelain", "--no-renames", "--", "ekranlar"))
+        .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+        .Select(s => s[3..].Trim('"').Split('/').ElementAtOrDefault(1)).Distinct().Count();
+
+async Task<bool> GonderilmemisVar() =>
+    (await GitZorunlu("Git durumu okunamadı", "rev-list", "--count", "@{u}..HEAD")).Trim() != "0";
+
+async Task<string> GitZorunlu(string neOlmadi, params string[] secenekler)
+{
+    var bilgi = new ProcessStartInfo("git")
+    {
+        WorkingDirectory = kok,
+        RedirectStandardInput = true,
+        RedirectStandardOutput = true,
+        RedirectStandardError = true,
+        StandardOutputEncoding = Encoding.UTF8,
+        StandardErrorEncoding = Encoding.UTF8,
+        CreateNoWindow = true,
+    };
+    bilgi.Environment["GIT_TERMINAL_PROMPT"] = "0";
+    foreach (var s in secenekler) bilgi.ArgumentList.Add(s);
+    using var sure = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+    Process surec;
+    try { surec = Process.Start(bilgi)!; }
+    catch (Win32Exception) { throw new AjanHatasi($"{neOlmadi}: Git kurulu değil."); }
+    using (surec)
+    {
+        try
+        {
+            surec.StandardInput.Close();
+            var cikti = surec.StandardOutput.ReadToEndAsync(sure.Token);
+            var hata = surec.StandardError.ReadToEndAsync(sure.Token);
+            await surec.WaitForExitAsync(sure.Token);
+            if (surec.ExitCode == 0) return await cikti;
+            var neden = (await hata).Trim();
+            Console.Error.WriteLine($"[git] {neden}");
+            throw new AjanHatasi($"{neOlmadi}: {(neden.Length > 300 ? neden[..300] : neden)}");
+        }
+        catch (OperationCanceledException) { throw new AjanHatasi($"{neOlmadi}: 2 dakikada yanıt gelmedi."); }
+        finally { if (!surec.HasExited) surec.Kill(entireProcessTree: true); }
+    }
+}
 
 async Task<JsonObject> YapiliCalistir(string ajan, string girdi, string sema, CancellationToken iptal) =>
     (await AjanCalistir(ajan, girdi, sema, iptal))["structured_output"] as JsonObject
@@ -313,4 +474,5 @@ record KontrolIstegi(string? Istek, JsonObject? Analiz);
 record Yanit(string Soru, string Cevap);
 record EkranIstegi(string? Istek, JsonObject? Analiz, List<Yanit>? Yanitlar, string? Tasarim);
 record DegisiklikIstegi(string? Degisiklik);
+record AdIstegi(string? Ad);
 class AjanHatasi(string mesaj) : Exception(mesaj);

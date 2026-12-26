@@ -31,11 +31,32 @@
     return veri;
   }
 
+  // Çalışan ajanın talimat dosyasını bekleme ekranında gösterir. Gösterilemezse iş sürer.
+  async function ajanGoster(ad) {
+    const kutu = $("ajanMd");
+    kutu.hidden = true;
+    try {
+      const { metin } = await cagir(`/api/ajan/${ad}`);
+      kutu.querySelector("summary").textContent = `${ad}.md: çalışan ajanın talimatı`;
+      kutu.querySelector("pre").textContent = metin;
+      kutu.hidden = false;
+    } catch { /* yalnızca bilgi amaçlı */ }
+  }
+
+  async function gereksinimGoster(yanitlar, tasarim) {
+    try {
+      const { metin } = await cagir("/api/md", { istek: $("istek").value, analiz, yanitlar, tasarim });
+      $("bekleMd").querySelector("pre").textContent = metin;
+      $("bekleMd").hidden = false;
+    } catch { /* yalnızca bilgi amaçlı */ }
+  }
+
   // Uzun işi bekleme ekranıyla çalıştırır; hata veya iptalde önceki adıma döner.
   async function bekleyerek(baslik, metin, donus, is) {
     $("hata").textContent = "";
     $("bekleBaslik").textContent = baslik;
     $("bekleMetin").textContent = metin;
+    $("bekleMd").hidden = $("ajanMd").hidden = true;
     const basla = Date.now();
     const yaz = () => { $("saniye").textContent = `${Math.round((Date.now() - basla) / 1000)} sn`; };
     yaz();
@@ -113,15 +134,20 @@
     }).filter((y) => y.cevap);
   }
 
+  const kullanAdresi = (e) => `http://${e.id}.localhost:${location.port}/`;
+
   function ekraniAc(e) {
     ekran = e;
     $("ekranBaslik").textContent = e.baslik;
     $("geri").hidden = e.surum < 2;
+    $("kullan").href = kullanAdresi(e);
     $("indir").href = `/ekran/${e.id}?indir=true`;
     $("onizleme").src = `/ekran/${e.id}?s=${e.surum}-${Date.now()}`;
     location.hash = e.id; // Sayfa yenilenince aynı ekran açılır, geri tuşu girişe döner.
     goster("adimEkran");
     gecmisiYenile();
+    $("ekranMd").open = false;
+    $("ekranMd").querySelector("pre").textContent = "";
     $("kontrol").open = false;
     $("kontrolListe").replaceChildren();
     $("duzelt").hidden = true;
@@ -171,6 +197,48 @@
     } catch (e) {
       $("hata").textContent = e.message;
     }
+    githubDurumu();
+  }
+
+  async function githubDurumu() {
+    try {
+      const { bekleyen, gonderilecek } = await cagir("/api/github");
+      $("github").hidden = !bekleyen && !gonderilecek;
+      $("githubDurum").textContent = bekleyen ? `${bekleyen} ekranda gönderilmemiş değişiklik var`
+        : gonderilecek ? "Gönderilmeyi bekleyen kayıt var" : "Hepsi GitHub'da";
+    } catch (e) {
+      $("github").hidden = true;
+      $("githubDurum").textContent = e.message;
+    }
+  }
+
+  async function adlandir(e) {
+    const ad = prompt("Ekranın yeni adı:", e.baslik);
+    if (ad === null || !ad.trim() || ad.trim() === e.baslik) return;
+    try {
+      const { baslik } = await cagir(`/api/ekran/${e.id}/ad`, { ad });
+      $("hata").textContent = "";
+      if (ekran && ekran.id === e.id) {
+        ekran.baslik = baslik; // Aynı nesne kalır: süren kontrolün sonucu kaybolmaz.
+        $("ekranBaslik").textContent = baslik;
+        $("ekranMd").open = false;
+      }
+      await gecmisiYenile();
+    } catch (h) {
+      $("hata").textContent = h.message;
+    }
+  }
+
+  async function sil(e) {
+    if (!confirm(`"${e.baslik}" silinsin mi? Bilgisayarınızın Geri Dönüşüm Kutusu'na taşınır.`)) return;
+    try {
+      await cagir(`/api/ekran/${e.id}/sil`, {});
+      $("hata").textContent = "";
+      if (ekran && ekran.id === e.id) giriseDon();
+      await gecmisiYenile();
+    } catch (h) {
+      $("hata").textContent = h.message;
+    }
   }
 
   function kart(baslik, aciklama, gorsel, tikla) {
@@ -205,7 +273,25 @@
         gorsel.append(f);
         const [, y, a, g] = e.id.match(/^(\d{4})(\d\d)(\d\d)/);
         const tarih = new Date(y, a - 1, g).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
-        return kart(e.baslik, tarih, gorsel, () => ekraniAc(e));
+        const kutu = document.createElement("div");
+        const isler = document.createElement("div");
+        isler.className = "kartIsleri";
+        const kullan = document.createElement("a");
+        kullan.textContent = "Kullan";
+        kullan.href = kullanAdresi(e);
+        kullan.target = "_blank";
+        kullan.rel = "noopener";
+        kullan.setAttribute("aria-label", `Kullan: ${e.baslik}`);
+        isler.append(kullan);
+        for (const [yazi, is] of [["Yeniden adlandır", adlandir], ["Sil", sil]]) {
+          const b = document.createElement("button");
+          b.textContent = yazi;
+          b.setAttribute("aria-label", `${yazi}: ${e.baslik}`);
+          b.onclick = () => is(e);
+          isler.append(b);
+        }
+        kutu.append(kart(e.baslik, tarih, gorsel, () => ekraniAc(e)), isler);
+        return kutu;
       }));
   }
 
@@ -235,15 +321,20 @@
   }
 
   async function analizEt(sinyal) {
+    ajanGoster("is-analizi");
     analiz = await cagir("/api/analiz", { istek: $("istek").value }, sinyal);
     $("bekleBaslik").textContent = "Analiz kontrol ediliyor";
     $("bekleMetin").textContent = "Kontrol ajanı, gereksinimlerin isteğinizi tam karşıladığına bakıyor.";
+    ajanGoster("kontrol-ajani");
+    gereksinimGoster([], "");
     analiz = await cagir("/api/analiz/kontrol", { istek: $("istek").value, analiz }, sinyal);
   }
 
   async function olustur(cevaplar, tasarimKarari, sinyal) {
     $("bekleBaslik").textContent = "Ekranınız hazırlanıyor";
     $("bekleMetin").textContent = "Ekran geliştirici ajan çalışıyor. Bu adım birkaç dakika sürebilir, sayfayı kapatmayın.";
+    ajanGoster("ekran-gelistirici");
+    gereksinimGoster(cevaplar, tasarimKarari);
     ekraniAc(await cagir("/api/ekran", { istek: $("istek").value, analiz, yanitlar: cevaplar, tasarim: tasarimKarari }, sinyal));
     $("ekranBaslik").focus();
     kontrolEt();
@@ -280,9 +371,35 @@
     r.onchange = () => { $("tasarimSecim").hidden = r.value !== "ben"; };
   }
   $("kontrolEt").onclick = kontrolEt;
+  $("adlandir").onclick = () => adlandir(ekran);
+  $("sil").onclick = () => sil(ekran);
+  $("ekranMd").ontoggle = async () => {
+    if (!$("ekranMd").open) return;
+    const bu = ekran;
+    const pre = $("ekranMd").querySelector("pre");
+    try {
+      const { metin } = await cagir(`/api/ekran/${bu.id}/md`);
+      if (ekran === bu) pre.textContent = metin;
+    } catch (e) {
+      if (ekran === bu) pre.textContent = e.message;
+    }
+  };
+  $("github").onclick = async () => {
+    $("hata").textContent = "";
+    $("github").disabled = true;
+    $("githubDurum").textContent = "Gönderiliyor…";
+    try {
+      await cagir("/api/github/gonder", {});
+    } catch (e) {
+      $("hata").textContent = e.message;
+    }
+    $("github").disabled = false;
+    githubDurumu();
+  };
 
   function degistir(degisiklik) {
     return bekleyerek("Değişiklik uygulanıyor", "Bu adım birkaç dakika sürebilir. Sayfayı kapatmayın.", "adimEkran", async (sinyal) => {
+      ajanGoster("ekran-gelistirici");
       const sonuc = await cagir(`/api/ekran/${ekran.id}/degistir`, { degisiklik }, sinyal);
       $("degisiklik").value = "";
       ekraniAc({ ...ekran, surum: sonuc.surum });

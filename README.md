@@ -8,6 +8,8 @@
 
 Gerekenler: Windows, .NET 9 SDK ve oturum açılmış Claude Code.
 
+Yaptığınız ekranı "Kullan" ile açın: verileri saklanır. Atölyenin içindeki görüntü yalnızca önizlemedir. "Kullan" ile açılan sayfa için de atölye penceresi açık olmalıdır.
+
 ## Nasıl çalışır
 
 1. `is-analizi` isteğinizden gereksinimleri ve soruları çıkarır.
@@ -24,6 +26,6 @@ Gerekenler: Windows, .NET 9 SDK ve oturum açılmış Claude Code.
 | `ekranlar/` | Oluşturulan ekranlar: istek, analiz ve sürümler |
 | `ekranlar/ajandam/` | Ajandam, günlük ajanda |
 
-Ekranlara girilen veriler tarayıcıda kalır, bu depoya gelmez.
+Ekranlar GitHub'a, atölyedeki "GitHub'a gönder" düğmesiyle gider. Ekranlara girilen veriler tarayıcıda kalır, bu depoya gelmez.
 
 `acilista-baslat.ps1`, Ajandam'ı Windows açılışına ekler; `-Kaldir` ile geri alınır.

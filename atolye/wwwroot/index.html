@@ -37,7 +37,11 @@
     </section>
 
     <section class="bolum" aria-labelledby="galeriBaslik">
-      <h2 id="galeriBaslik">Ekranlarım</h2>
+      <div class="bolumUst">
+        <h2 id="galeriBaslik">Ekranlarım</h2>
+        <span id="githubDurum" role="status"></span>
+        <button id="github" hidden>GitHub'a gönder</button>
+      </div>
       <div id="galeri"></div>
     </section>
 
@@ -49,7 +53,7 @@
         <li><h3>Tasarım</h3><p>Stili ve rengi siz seçersiniz ya da kararı ajana bırakırsınız. Ekran buna göre yapılır.</p></li>
         <li><h3>Son kontrol</h3><p>Biten ekran gereksinimlerle madde madde karşılaştırılır. Dilediğiniz değişikliği yazarak istersiniz.</p></li>
       </ol>
-      <p class="not">Ekranlarınız bu bilgisayarda saklanır. İstekleriniz, hazırlanması için Claude hesabınız üzerinden Claude'a gönderilir.</p>
+      <p class="not">Ekranlarınız bu bilgisayarda saklanır, "GitHub'a gönder" derseniz isteğiniz ve yanıtlarınızla birlikte deponuza da gider. İstekleriniz, hazırlanması için Claude hesabınız üzerinden Claude'a gönderilir.</p>
     </section>
   </div>
 
@@ -58,6 +62,8 @@
     <p id="bekleMetin"></p>
     <div class="serit" aria-hidden="true"></div>
     <div class="dugmeler"><span id="saniye"></span><button id="iptal">Vazgeç</button></div>
+    <details id="bekleMd" class="md" hidden open><summary>gereksinimler.md: isteğinizden çıkanlar</summary><pre tabindex="0"></pre></details>
+    <details id="ajanMd" class="md" hidden><summary></summary><pre tabindex="0"></pre></details>
   </section>
 
   <form id="adimSoru" hidden>
@@ -93,15 +99,20 @@
   <section id="adimEkran" hidden>
     <div class="ustsatir">
       <h1 id="ekranBaslik" tabindex="-1"></h1>
+      <a id="kullan" class="ana" target="_blank" rel="noopener">Kullan</a>
       <button id="geri">Son değişikliği geri al</button>
       <a id="indir" download>İndir</a>
+      <button id="adlandir">Yeniden adlandır</button>
+      <button id="sil">Sil</button>
     </div>
+    <p id="onizlemeNotu">Bu bir önizleme, girdikleriniz kaydedilmez. Gerçekten kullanmak için "Kullan"a basın.</p>
     <iframe id="onizleme" title="Oluşturulan ekran" sandbox="allow-scripts allow-forms allow-modals allow-downloads"></iframe>
     <details id="kontrol"><summary id="kontrolOzet" role="status"></summary>
       <ul id="kontrolListe"></ul>
       <button id="duzelt" hidden>Eksikleri düzelt</button>
       <button id="kontrolEt" hidden>Kontrol et</button>
     </details>
+    <details id="ekranMd" class="md"><summary>gereksinimler.md</summary><pre tabindex="0"></pre></details>
     <form id="degistir">
       <label for="degisiklik">Ne değişsin?</label>
       <textarea id="degisiklik" rows="2" maxlength="8000" required placeholder="Örneğin: Yazılar daha büyük olsun, indirim alanı ekle."></textarea>
