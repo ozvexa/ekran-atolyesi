@@ -1,5 +1,5 @@
 (function () {
-  const { dayKey, toDate, shiftDay, rollover, parseBackup } = Mantik;
+  const { dayKey, toDate, shiftDay, rollover, isDay, parseBackup } = Mantik;
   const KEY = "gunluk-ajanda";
   const $ = (id) => document.getElementById(id);
   const longDate = (key) => toDate(key).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" });
@@ -31,6 +31,7 @@
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
       $("warn").textContent = "";
+      Yedek.changed();
       return true;
     } catch {
       $("warn").textContent = "Kaydedilemedi. Tarayıcının depolama izinlerini ve boş alanını kontrol edin.";
@@ -51,7 +52,7 @@
   }
 
   function show(day) {
-    if (!day) return;
+    if (!isDay(day)) return; // Geçersiz tarihli tek kayıt bütün yedeği yüklenemez yapar.
     commitEditor();
     view = day;
     render();
@@ -252,6 +253,7 @@
   $("next").onclick = () => show(shiftDay(view, 1));
   $("today").onclick = () => show(today);
   $("date").onchange = () => show($("date").value);
+  $("date").onblur = () => { $("date").value = view; };
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY) return;
     state = load();
@@ -261,6 +263,30 @@
   document.addEventListener("visibilitychange", checkDay);
   setInterval(checkDay, 30000);
 
+  let autoState = "";
+  function autoStatus(status, folder) {
+    autoState = status;
+    const [text, label] = {
+      kapali: ["Otomatik yedek kapalı.", "Yedek klasörünü seç"],
+      tamam: [`Otomatik yedek açık: her değişiklik "${folder}" klasörüne kaydediliyor.`, "Klasörü değiştir"],
+      izin: [`Otomatik yedek "${folder}" klasörü için izin bekliyor.`, "İzin ver"],
+      hata: ["Otomatik yedek yazılamadı. Klasörün yerinde olduğunu kontrol edin.", "Klasör seç"],
+      desteklenmiyor: ["Otomatik yedek bu tarayıcıda çalışmaz. Edge veya Chrome kullanın.", ""],
+    }[status];
+    $("autoMsg").textContent = text;
+    $("autoBtn").textContent = label;
+    $("autoBtn").hidden = !label;
+  }
+  $("autoBtn").onclick = () => Yedek.choose(autoState === "izin");
+
   if (rollover(state, today)) change(() => {});
   render();
+  Yedek.init({
+    onStatus: autoStatus,
+    getData: () => {
+      const raw = localStorage.getItem(KEY);
+      return raw && JSON.stringify(JSON.parse(raw), null, 2);
+    },
+  });
 })();
+

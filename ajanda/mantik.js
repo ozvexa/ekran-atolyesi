@@ -25,9 +25,12 @@
     }
     return changed;
   }
+  // Gerçek bir gün mü? Yedekten yüklenebilen tarihler bunlarla sınırlıdır.
+  function isDay(k) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(k) && dayKey(toDate(k)) === k;
+  }
   // Yedek metnini doğrular; geçersizse null döner, tanınmayan alanları atar.
   function parseBackup(raw) {
-    const isDay = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && dayKey(toDate(k)) === k;
     const isObject = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
     let s;
     try { s = JSON.parse(raw); } catch { return null; }
@@ -44,5 +47,5 @@
     for (const [k, v] of Object.entries(s.dayNotes)) if (!isDay(k) || typeof v !== "string") return null;
     return { items, dayNotes: { ...s.dayNotes } };
   }
-  root.Mantik = { dayKey, toDate, shiftDay, rollover, parseBackup };
+  root.Mantik = { dayKey, toDate, shiftDay, rollover, isDay, parseBackup };
 })(this);

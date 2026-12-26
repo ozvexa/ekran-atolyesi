@@ -18,7 +18,7 @@
   <div class="page">
     <nav aria-label="Gün seçimi">
       <button id="prev" aria-label="Önceki gün">‹</button>
-      <input id="date" type="date" aria-label="Tarih">
+      <input id="date" type="date" min="1900-01-01" max="9999-12-31" aria-label="Tarih">
       <button id="next" aria-label="Sonraki gün">›</button>
       <button id="today">Bugün</button>
     </nav>
@@ -32,6 +32,7 @@
   <label for="dayNote">Günün notu</label>
   <textarea id="dayNote" rows="4" placeholder="Bu güne ait notunuz"></textarea>
   <footer>
+    <p id="auto"><span id="autoMsg" role="status"></span> <button id="autoBtn" hidden></button></p>
     <button id="backup">Yedek al</button>
     <button id="restore">Yedekten yükle</button>
     <input id="file" type="file" accept=".json,application/json" aria-label="Yedek dosyası" hidden>
@@ -41,6 +42,7 @@
 </main>
 <div id="toast" role="status" hidden><span></span> <button id="undo">Geri al</button></div>
 <script src="mantik.js"></script>
+<script src="yedek.js"></script>
 <script src="uygulama.js"></script>
 </body>
 </html>
