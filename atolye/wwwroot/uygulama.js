@@ -447,9 +447,51 @@
     if (istek) return; // Süren iş önce "Vazgeç" ile durdurulur.
     giriseDon();
   };
-  for (const b of document.querySelectorAll("[data-ornek]")) {
-    b.onclick = () => { $("istek").value = b.dataset.ornek; $("istek").focus(); };
+  // Girişteki örnekler: ilk üçü açılışta görünür, "Değiştir" rastgele üç tane daha getirir.
+  const ORNEKLER = [
+    ["Randevu defteri", "Kuaför salonum için randevu ekranı. Müşterinin adını, saatini ve yapılacak işlemi yazayım, günün randevularını sırayla göreyim."],
+    ["Stok takibi", "Küçük dükkanım için stok ekranı. Ürünleri ve adetlerini gireyim, azalan ürünler dikkat çeksin."],
+    ["Gider defteri", "Aylık ev giderlerimi yazacağım bir ekran. Gideri türüyle gireyim, ay sonunda nereye ne kadar gittiğini göreyim."],
+    ["Sipariş takibi", "Evden yaptığım pastalar için sipariş ekranı. Müşteriyi, ürünü ve teslim gününü yazayım, yaklaşan teslimler üstte dursun."],
+    ["Veresiye defteri", "Bakkalım için veresiye ekranı. Müşterinin borcunu ve ödemesini yazayım, kimin ne kadar borcu kaldığını göreyim."],
+    ["Alışveriş listesi", "Ev için alışveriş listesi. Alınacakları reyonlara göre ekleyeyim, aldıklarımı işaretleyeyim."],
+    ["Aidat takibi", "Apartman yöneticisiyim, aidat ekranı istiyorum. Daireleri gireyim, bu ay kimin ödeyip kimin ödemediğini göreyim."],
+    ["Servis kayıtları", "Tamir atölyem için servis ekranı. Gelen cihazı, arızasını ve sahibini yazayım, durumunu bekliyor, onarıldı, teslim edildi diye değiştireyim."],
+    ["Öğrenci yoklaması", "Kursum için yoklama ekranı. Öğrencileri bir kez gireyim, her ders gelenleri işaretleyeyim, devamsızlığı çok olanları göreyim."],
+    ["Araç bakımı", "Arabamın bakım ekranı. Yapılan işlemi, kilometreyi ve ücreti yazayım, sıradaki bakımın ne zaman olduğunu göreyim."],
+    ["İzin takibi", "Küçük ekibim için izin ekranı. Çalışanların izin günlerini gireyim, kimin kaç gün izni kaldığını göreyim."],
+    ["Kitap listesi", "Okuduğum kitaplar için bir ekran. Kitabı, yazarını ve puanımı yazayım, okuyacaklarımı ayrı listede tutayım."],
+    ["Teklif hazırlama", "Boya badana işim için teklif ekranı. Yapılacak işleri, miktarı ve birim fiyatı gireyim, toplamı hesaplasın, yazdırabileyim."],
+    ["Alışkanlık takibi", "Günlük alışkanlıklarım için bir ekran. Su içmek, yürümek gibi hedefler ekleyeyim, her gün işaretleyeyim, kaç gün aksatmadığımı göreyim."],
+    ["Etkinlik davetlileri", "Düğünümüz için davetli ekranı. Davetlileri ve kişi sayısını gireyim, gelecekleri işaretleyeyim, toplam kişi sayısını göreyim."],
+  ];
+  function karistir(dizi) {
+    for (let i = dizi.length - 1; i > 0; i--) {
+      const k = Math.floor(Math.random() * (i + 1));
+      [dizi[i], dizi[k]] = [dizi[k], dizi[i]];
+    }
+    return dizi;
   }
+  let gorunenOrnekler = ORNEKLER.slice(0, 3);
+  let kalanOrnekler = karistir(ORNEKLER.slice(3));
+  function ornekleriGoster() {
+    $("ornekler").replaceChildren(...gorunenOrnekler.map(([ad, metin]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = ad;
+      b.onclick = () => { $("istek").value = metin; $("istek").focus(); };
+      return b;
+    }));
+  }
+  $("ornekDegistir").onclick = () => {
+    // Hepsi görülmeden örnek tekrarlanmaz; yeni turda da ekrandakiler hemen geri gelmez.
+    if (kalanOrnekler.length < 3) {
+      kalanOrnekler = karistir(ORNEKLER.filter((o) => !gorunenOrnekler.includes(o))).concat(gorunenOrnekler);
+    }
+    gorunenOrnekler = kalanOrnekler.splice(0, 3);
+    ornekleriGoster();
+  };
+  ornekleriGoster();
   $("gecmis").onchange = () => {
     const id = $("gecmis").value;
     if (id === "ajanda") {

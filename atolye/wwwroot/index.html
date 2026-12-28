@@ -25,9 +25,8 @@
         <textarea id="istek" rows="5" maxlength="8000" required placeholder="Kim kullanacak, ne yapacak, ne görecek? Aklınıza geldiği gibi yazın."></textarea>
         <div class="ornekler">
           <span>Örnekle başlayın:</span>
-          <button type="button" data-ornek="Kuaför salonum için randevu ekranı. Müşterinin adını, saatini ve yapılacak işlemi yazayım, günün randevularını sırayla göreyim.">Randevu defteri</button>
-          <button type="button" data-ornek="Küçük dükkanım için stok ekranı. Ürünleri ve adetlerini gireyim, azalan ürünler dikkat çeksin.">Stok takibi</button>
-          <button type="button" data-ornek="Aylık ev giderlerimi yazacağım bir ekran. Gideri türüyle gireyim, ay sonunda nereye ne kadar gittiğini göreyim.">Gider defteri</button>
+          <button type="button" id="ornekDegistir" aria-label="Örnekleri değiştir"><span aria-hidden="true">↻</span> Değiştir</button>
+          <div id="ornekler" aria-live="polite"></div>
         </div>
         <label class="arastir"><input type="checkbox" id="arastir"> <span>İnternetten araştır <small>Güncel oran, tarih ve kurallar gerekiyorsa işaretleyin. Daha uzun sürer, arama kelimeleri internete gider.</small></span></label>
         <div class="dugmeler">
