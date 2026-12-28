@@ -6,10 +6,49 @@
 <title>Ekran Atölyesi</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="stil.css?v=2">
+<link rel="stylesheet" href="banner.css?v=1">
 </head>
 <body>
-<header>
+<header class="banner">
   <button id="yeni" class="marka">Ekran Atölyesi</button>
+  <div class="sahne" aria-hidden="true"><div class="duzlem">
+    <div class="mini" style="left:0;top:0;width:230px;--g:.1s">
+      <div class="zemin"></div>
+      <div class="baslikk">Ocak 2027</div>
+      <div class="gunler kat"><small>Pt</small><small>Sa</small><small>Ça</small><small>Pe</small><small>Cu</small><small>Ct</small><small>Pz</small><span>4</span><span class="d">5</span><span>6</span><span>7</span><span class="d">8</span><span>9</span><span>10</span><span>11</span><span>12</span><span class="s">13</span><span class="d">14</span><span>15</span><span class="d">16</span><span>17</span><span class="d">18</span><span>19</span><span>20</span><span>21</span><span class="d">22</span><span>23</span><span>24</span></div>
+    </div>
+    <div class="mini" style="left:250px;top:-30px;width:300px;--g:.25s">
+      <div class="zemin"></div>
+      <div class="ust">Randevular<i>13 Ocak</i></div>
+      <div class="satir"><span class="saat">09.30</span><b>Elif Kaya</b><small>Kesim</small></div>
+      <div class="satir secili kat" style="--z:4px"><span class="saat">11.00</span><b>Derya Aksoy</b><small>Boya</small></div>
+      <div class="satir"><span class="saat">13.15</span><b>Selin Demir</b><small>Fön</small></div>
+      <div class="satir"><span class="saat">15.00</span><b>Naz Yıldız</b><small>Kesim</small></div>
+    </div>
+    <div class="mini" style="left:-20px;top:215px;width:250px;--g:.4s">
+      <div class="zemin"></div>
+      <div class="baslikk">Yeni sipariş</div>
+      <div class="alan">Müşteri<span>Murat Şahin</span></div>
+      <div class="alan">Ürün<span>Çikolatalı pasta, 8 kişilik</span></div>
+      <div class="tus kat" style="--z:3px">Siparişi kaydet</div>
+    </div>
+    <div class="mini" style="left:250px;top:195px;width:300px;--g:.55s">
+      <div class="zemin"></div>
+      <div class="ust">Stok<i>4 ürün</i></div>
+      <div class="satir"><b>Filtre kahve</b><small>1 kg</small><span class="etiket">24 adet</span></div>
+      <div class="satir"><b>Bardak</b><small>Karton</small><span class="etiket az kat">3 adet kaldı</span></div>
+      <div class="satir"><b>Süt</b><small>1 litre</small><span class="etiket">18 adet</span></div>
+      <div class="satir"><b>Şeker</b><small>Küp</small><span class="etiket">11 adet</span></div>
+    </div>
+    <div class="mini" style="left:570px;top:40px;width:210px;--g:.7s">
+      <div class="zemin"></div>
+      <div class="baslikk">Bugün yapılacaklar</div>
+      <div class="satir"><span class="tamam var"></span><span style="margin:0">Kargoyu hazırla</span></div>
+      <div class="satir"><span class="tamam var"></span><span style="margin:0">Faturayı gönder</span></div>
+      <div class="satir"><span class="tamam"></span><span style="margin:0">Toptancıyı ara</span></div>
+      <div class="satir"><span class="tamam"></span><span style="margin:0">Kasayı say</span></div>
+    </div>
+  </div></div>
   <label id="gecmisAlan" hidden>Ekranlarım <select id="gecmis"></select></label>
 </header>
 
@@ -123,6 +162,7 @@
 
   <p id="hata" role="alert"></p>
 </main>
-<script src="uygulama.js?v=2"></script>
+<script src="uygulama.js?v=3"></script>
+<script src="banner.js?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,43 @@
+/* Banner: açık yeşil zeminde, CSS 3D ile duran minik ekranlar */
+.banner {
+  --b-zemin: #cde5da; --b-koyu: #123f35; --b-yesil: #17594a; --b-orta: #5f8f80; --b-acik: #e6f2ec; --b-cizgi: #d9e5df; --b-gri: #60736c;
+  color-scheme: light; position: relative; display: block; height: clamp(8.5rem, 21vw, 19rem); padding: 0; overflow: hidden;
+  background: var(--b-zemin); color: var(--b-koyu);
+}
+.banner .marka { position: absolute; z-index: 1; left: max(1.25rem, calc((100% - 72rem) / 2)); top: 50%; translate: 0 -50%; font: 600 clamp(2rem, 4.5vw, 4rem)/1.1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.03em; text-align: left; }
+header:not(.banner) .sahne { display: none; }
+.sahne { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 70% 50%; pointer-events: none; font: 500 12px/1.3 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.duzlem {
+  position: absolute; left: max(56%, calc(50% + 5rem)); top: 50%; width: 660px; height: 520px; margin-top: -236px;
+  transform-style: preserve-3d; transition: transform .5s cubic-bezier(.2, .7, .2, 1);
+  transform: rotateX(calc(48deg - var(--y, 0) * 5deg)) rotateY(calc(var(--x, 0) * 5deg)) rotateZ(-28deg) scale(var(--boy, 1));
+}
+.mini { position: absolute; transform-style: preserve-3d; pointer-events: auto; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px #123f3514; animation: kon .9s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: var(--g); }
+.mini::before { content: ""; position: absolute; inset: 6px; border-radius: 14px; background: #123f35; opacity: .27; filter: blur(18px); transform: translate3d(-14px, 26px, -34px); }
+.mini::after { content: ""; position: absolute; inset: 0; border-radius: 12px; background: #a9c9bb; transform: translateZ(-7px); }
+.mini > * { position: relative; transform: translateZ(var(--z, 0)); transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.mini:hover > .kat { transform: translateZ(14px); }
+.mini > .zemin { position: absolute; inset: 0; border-radius: 12px; background: #fff; }
+@keyframes kon { from { opacity: 0; transform: translateZ(170px); } }
+.ust { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 12px 12px 0 0; background: var(--b-yesil); color: #fff; font-weight: 600; font-size: 13px; }
+.ust i { margin-left: auto; padding: 3px 9px; border-radius: 6px; background: #ffffff24; font-style: normal; font-weight: 500; font-size: 11px; }
+.satir { display: flex; align-items: center; gap: 10px; margin: 0 14px; height: 40px; border-bottom: 1px solid var(--b-cizgi); white-space: nowrap; }
+.satir:last-child { border: 0; }
+.satir b { font-weight: 600; } .satir small { color: var(--b-gri); font-size: 11px; }
+.satir > :last-child { margin-left: auto; }
+.saat { width: 38px; color: var(--b-yesil); font-weight: 600; font-variant-numeric: tabular-nums; }
+.etiket { padding: 3px 8px; border-radius: 6px; background: var(--b-acik); color: var(--b-yesil); font-size: 11px; }
+.etiket.az { background: #fbe6df; color: #9a3412; }
+.satir.secili { margin: 4px 8px; padding: 0 6px; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1.5px var(--b-yesil), 0 6px 14px -4px #123f3540; }
+.tamam { width: 17px; height: 17px; flex: none; border: 1.5px solid #a9bdb5; border-radius: 5px; }
+.tamam.var { border-color: var(--b-yesil); background: var(--b-yesil) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E"); }
+.tus { margin: 8px 14px 14px; padding: 9px; border-radius: 8px; background: var(--b-yesil); color: #fff; text-align: center; font-weight: 600; }
+.alan { margin: 0 14px 9px; color: var(--b-gri); font-size: 11px; }
+.alan span { display: block; margin-top: 3px; padding: 7px 10px; border: 1px solid var(--b-cizgi); border-radius: 7px; color: var(--b-koyu); font-size: 12px; }
+.baslikk { padding: 13px 14px 9px; font-size: 14px; font-weight: 600; }
+.gunler { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 0 12px 12px; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.gunler span { padding: 5px 0; border-radius: 6px; } .gunler small { color: var(--b-gri); font-size: 10px; }
+.gunler .d { background: var(--b-acik); color: var(--b-yesil); } .gunler .s { background: var(--b-yesil); color: #fff; font-weight: 600; }
+@media (max-width: 75rem) { .duzlem { --boy: .8; transform-origin: 30% 50%; } }
+@media (max-width: 52rem) { .sahne { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mini { animation: none; } .duzlem, .mini > * { transition: none; } }

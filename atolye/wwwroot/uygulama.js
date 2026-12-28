@@ -10,6 +10,7 @@
   function goster(adim) {
     for (const a of adimlar) $(a).hidden = a !== adim;
     $("gecmisAlan").hidden = adim !== "adimEkran"; // Girişte galeri var.
+    document.querySelector("header").classList.toggle("banner", adim === "adimIstek"); // Öteki adımlarda ince başlık kalır.
     window.scrollTo(0, 0);
   }
 
