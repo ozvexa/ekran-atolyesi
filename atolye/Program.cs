@@ -70,7 +70,8 @@ app.Use(async (ctx, next) =>
     catch (OperationCanceledException) when (ctx.RequestAborted.IsCancellationRequested) { }
 });
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// Tarayıcı her açılışta yeni sürüm var mı diye sorar; yoksa yeni sayfa eski betikle açılabiliyor.
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache" });
 
 app.MapPost("/api/analiz", async (AnalizIstegi g, CancellationToken iptal) =>
 {
