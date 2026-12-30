@@ -29,3 +29,7 @@ Yaptığınız ekranı "Kullan" ile açın: verileri saklanır. Atölyenin için
 Ekranlar GitHub'a, atölyedeki "GitHub'a gönder" düğmesiyle gider. Ekranlara girilen veriler tarayıcıda kalır, bu depoya gelmez.
 
 `acilista-baslat.ps1`, Ajandam'ı Windows açılışına ekler; `-Kaldir` ile geri alınır.
+
+## Lisans
+
+[MIT](LICENSE)
